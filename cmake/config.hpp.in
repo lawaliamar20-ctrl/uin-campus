@@ -1,0 +1,3 @@
+#pragma once
+
+#define UIN_VERSION "@PROJECT_VERSION@"

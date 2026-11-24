@@ -12,7 +12,18 @@
 #include <vector>
 
 namespace {
-
+std::string_view informationCompilateur()
+{
+#if defined(__clang__)
+    return "Clang " __clang_version__;
+#elif defined(__GNUC__)
+    return "GCC " __VERSION__;
+#elif defined(_MSC_VER)
+    return "MSVC";
+#else
+    return "Compilateur inconnu";
+#endif
+}
 void afficherAide()
 {
     std::println("Usage : uin-campus [--version] [--aide]");
@@ -26,16 +37,17 @@ int main(int argc, char* argv[])
 {
     const std::span<char*> args{argv, static_cast<std::size_t>(argc)};
     for (std::string_view arg : args.subspan(1)) {
-        if (arg == "--version") {
-            std::println("UIN-Campus {}", uin::version());
-            return 0;
-        }
-        if (arg == "--aide") {
-            afficherAide();
-            return 0;
-        }
+    if (arg == "--version") {
+        std::println("UIN-Campus {}", uin::version());
+        std::println("Compilateur : {}", informationCompilateur());
+        return 0;
     }
 
+    if (arg == "--aide") {
+        afficherAide();
+        return 0;
+    }
+}
     std::println("UIN-Campus {} — Calcul de la moyenne d'un étudiant\n", uin::version());
 
     const std::string nom = uin::lireTexte("Nom de l'étudiant : ");
