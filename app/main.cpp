@@ -1,17 +1,17 @@
-#include "uincampus/calculs.hpp"
-#include "uincampus/regles.hpp"
-#include "uincampus/saisie.hpp"
-#include "uincampus/version.hpp"
+#include "uincampus/uincampus.hpp"
 
 #include <cstddef>
-#include <format>
+#include <cstdlib>
+#include <iostream>
 #include <print>
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace {
+
+enum class Suite { Continuer, Terminer, Erreur };
+
 std::string_view informationCompilateur()
 {
 #if defined(__clang__)
@@ -24,6 +24,7 @@ std::string_view informationCompilateur()
     return "Compilateur inconnu";
 #endif
 }
+
 void afficherAide()
 {
     std::println("Usage : uin-campus [--version] [--aide]");
@@ -31,46 +32,102 @@ void afficherAide()
     std::println("  --aide      Affiche cette aide");
 }
 
+Suite traiterOptions(std::span<char*> args)
+{
+    for (const std::string_view arg : args.subspan(1)) {
+        if (arg == "--version") {
+            std::println("UIN-Campus {}", uin::version());
+            std::println("Compilateur : {}", informationCompilateur());
+            return Suite::Terminer;
+        }
+        if (arg == "--aide") {
+            afficherAide();
+            return Suite::Terminer;
+        }
+        std::println(stderr, "Option inconnue : {}", arg);
+        return Suite::Erreur;
+    }
+    return Suite::Continuer;
+}
+
+/// Lit une ligne non vide ; redemande tant que la saisie est vide.
+std::string lireTexteNonVide(std::string_view invite)
+{
+    while (std::cin) {
+        std::string ligne = uin::lireTexte(invite);
+        if (ligne.find_first_not_of(" \t") != std::string::npos) {
+            return ligne;
+        }
+        std::println("  Ce champ est obligatoire.");
+    }
+    return {}; // fin d'entrée : le constructeur appelant lèvera une exception
+}
+
+void afficherReleve(const uin::Etudiant& etudiant)
+{
+    std::println("\n{:=<72}", "");
+    std::println("Relevé de notes — {} ({})", etudiant.nomComplet(), etudiant.matricule());
+    std::println("{:=<72}", "");
+    std::println("{:<8} {:<30} {:>5} {:>8} {:>6} {}", "Code", "Intitulé", "Coef", "Crédits", "Note",
+                 "Statut");
+    std::println("{:-<72}", "");
+    for (const auto& [ue, note] : etudiant.resultats()) {
+        std::println("{:<8} {:<30} {:>5} {:>8} {:>6.2f} {}", ue.code(), ue.intitule(),
+                     ue.coefficient(), ue.credits(), note.valeur(),
+                     note.estValidante() ? "Validée" : "Non validée");
+    }
+    std::println("{:-<72}", "");
+    if (etudiant.aDesResultats()) {
+        std::println("Moyenne : {:.2f}   Crédits : {} / {}   Mention : {}", etudiant.moyenne(),
+                     etudiant.creditsObtenus(), etudiant.creditsInscrits(),
+                     uin::libelle(etudiant.mention()));
+    }
+}
+
+[[nodiscard]] uin::UE saisirUE(int numero)
+{
+    std::println("\nUE {}", numero);
+    // Avec des accolades, les arguments sont évalués de gauche à droite :
+    // les questions sont donc posées dans l'ordre.
+    return uin::UE{
+        lireTexteNonVide("  Code : "),
+        lireTexteNonVide("  Intitulé : "),
+        uin::lireEntier("  Crédits (1 à 30) : ", 1, 30),
+        static_cast<double>(uin::lireEntier("  Coefficient (1 à 10) : ", 1, 10)),
+    };
+}
+
 } // namespace
 
 int main(int argc, char* argv[])
 {
-    const std::span<char*> args{argv, static_cast<std::size_t>(argc)};
-    for (std::string_view arg : args.subspan(1)) {
-    if (arg == "--version") {
-        std::println("UIN-Campus {}", uin::version());
-        std::println("Compilateur : {}", informationCompilateur());
-        return 0;
+    switch (traiterOptions(std::span{argv, static_cast<std::size_t>(argc)})) {
+    case Suite::Terminer:
+        return EXIT_SUCCESS;
+    case Suite::Erreur:
+        return EXIT_FAILURE;
+    case Suite::Continuer:
+        break;
     }
 
-    if (arg == "--aide") {
-        afficherAide();
-        return 0;
+    try {
+        std::println("UIN-Campus {} — Relevé d'un étudiant\n", uin::version());
+
+        const std::string matricule = lireTexteNonVide("Matricule : ");
+        const std::string nom = lireTexteNonVide("Nom : ");
+        const std::string prenom = lireTexteNonVide("Prénom : ");
+        uin::Etudiant etudiant{matricule, nom, prenom};
+
+        const int nbUE = uin::lireEntier("Nombre d'UE (1 à 30) : ", 1, 30);
+        for (int i{1}; i <= nbUE; ++i) {
+            const uin::UE ue = saisirUE(i);
+            etudiant.enregistrerResultat(ue, uin::Note{uin::lireNote("  Note : ")});
+        }
+
+        afficherReleve(etudiant);
+    } catch (const std::exception& e) {
+        std::println(stderr, "Erreur : {}", e.what());
+        return EXIT_FAILURE;
     }
-}
-    std::println("UIN-Campus {} — Calcul de la moyenne d'un étudiant\n", uin::version());
-
-    const std::string nom = uin::lireTexte("Nom de l'étudiant : ");
-    const int nbNotes = uin::lireEntier("Nombre de notes (1 à 30) : ", 1, 30);
-
-    std::vector<double> notes;
-    notes.reserve(static_cast<std::size_t>(nbNotes));
-    for (int i{1}; i <= nbNotes; ++i) {
-        notes.push_back(uin::lireNote(std::format("  Note {} : ", i)));
-    }
-
-    const uin::Statistiques stats = uin::calculerStatistiques(notes);
-    const uin::Mention mention = uin::mentionPour(stats.moyenne);
-
-    std::println("\n{:-<40}", "");
-    std::println("{:<20}{:>20}", "Étudiant", nom);
-    std::println("{:<20}{:>20}", "Nombre de notes", notes.size());
-    std::println("{:<20}{:>20.2f}", "Moyenne", stats.moyenne);
-    std::println("{:<20}{:>20.2f}", "Minimum", stats.minimum);
-    std::println("{:<20}{:>20.2f}", "Maximum", stats.maximum);
-    std::println("{:<20}{:>20.2f}", "Écart-type", stats.ecartType);
-    std::println("{:<20}{:>20}", "Mention", uin::libelle(mention));
-    std::println("{:<20}{:>20}", "Décision",
-                 stats.moyenne >= uin::seuilValidation ? "Validé" : "Non validé");
-    std::println("{:-<40}", "");
+    return EXIT_SUCCESS;
 }
