@@ -43,6 +43,9 @@ add_library(uincampus_core
     src/regles.cpp
     src/saisie.cpp
     src/calculs.cpp
+    src/note.cpp
+    src/ue.cpp
+    src/etudiant.cpp
 )
 add_library(uin::core ALIAS uincampus_core)
 
