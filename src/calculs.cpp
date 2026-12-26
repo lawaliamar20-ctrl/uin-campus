@@ -34,9 +34,9 @@ Statistiques calculerStatistiques(std::span<const double> notes)
     assert(!notes.empty() && "calculerStatistiques() : aucune note");
     const auto [mini, maxi] = std::ranges::minmax(notes);
     const double moy = moyenne(notes);
-    const double sommeCarres = std::accumulate(
-        notes.begin(), notes.end(), 0.0,
-        [moy](double total, double n) { return total + (n - moy) * (n - moy); });
+    const double sommeCarres =
+        std::accumulate(notes.begin(), notes.end(), 0.0,
+                        [moy](double total, double n) { return total + (n - moy) * (n - moy); });
     return Statistiques{
         .minimum = mini,
         .maximum = maxi,
@@ -47,8 +47,7 @@ Statistiques calculerStatistiques(std::span<const double> notes)
 
 int compterValidees(std::span<const double> notes, double seuil)
 {
-    return static_cast<int>(
-        std::ranges::count_if(notes, [seuil](double n) { return n >= seuil; }));
+    return static_cast<int>(std::ranges::count_if(notes, [seuil](double n) { return n >= seuil; }));
 }
 
 double arrondir(double valeur, int decimales)

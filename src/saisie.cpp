@@ -78,7 +78,8 @@ double lireNote(std::string_view invite)
         if (!valide) {
             std::cout << "  Saisie invalide : entrez un nombre (ex. 12.5 ou 12,5).\n";
         } else if (!estNoteValide(note)) {
-            std::cout << "  La note doit être comprise entre " << noteMin << " et " << noteMax << ".\n";
+            std::cout << "  La note doit être comprise entre " << noteMin << " et " << noteMax
+                      << ".\n";
         } else {
             return note;
         }

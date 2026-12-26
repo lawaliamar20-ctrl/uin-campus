@@ -3,11 +3,10 @@
 
 namespace uin {
 
-/// Note sur 20. Invariant : noteMin <= valeur() <= noteMax.
 class Note {
   public:
-    /// @throws std::invalid_argument si la valeur est hors de [noteMin ; noteMax]
     explicit Note(double valeur);
+    [[nodiscard]] static Note depuisBareme(double valeur, double bareme);
 
     [[nodiscard]] double valeur() const { return valeur_; }
     [[nodiscard]] bool estValidante() const { return valeur_ >= seuilValidation; }
