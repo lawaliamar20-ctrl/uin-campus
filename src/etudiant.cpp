@@ -29,7 +29,7 @@ std::string Etudiant::nomComplet() const
     return std::format("{} {}", identite_.prenom, identite_.nom);
 }
 
-void Etudiant::enregistrerResultat(const UE& ue, Note note)
+void Etudiant::enregistrerResultat(UE ue, Note note)
 {
     for (ResultatUE& resultat : resultats_) {
         if (resultat.ue.code() == ue.code()) {
@@ -37,7 +37,7 @@ void Etudiant::enregistrerResultat(const UE& ue, Note note)
             return;
         }
     }
-    resultats_.push_back(ResultatUE{.ue = ue, .note = note});
+    resultats_.push_back(ResultatUE{.ue = std::move(ue), .note = note});
 }
 
 double Etudiant::moyenne() const
