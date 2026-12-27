@@ -47,6 +47,7 @@ add_library(uincampus_core
     src/ue.cpp
     src/etudiant.cpp
     src/promotion.cpp
+    src/matricule.cpp
 )
 add_library(uin::core ALIAS uincampus_core)
 

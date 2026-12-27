@@ -7,12 +7,12 @@ namespace uin {
 
 Etudiant::Etudiant(Identite identite) : identite_{std::move(identite)}
 {
-    if (identite_.matricule.empty()) {
+    if (identite_.matricule.texte().empty()) {
         throw std::invalid_argument("Étudiant : le matricule est obligatoire");
     }
     if (identite_.nom.empty() || identite_.prenom.empty()) {
         throw std::invalid_argument(std::format(
-            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule));
+            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule.texte()));
     }
 }
 
